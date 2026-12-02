@@ -76,6 +76,33 @@ class RsCodecTest {
     }
 
     @Test
+    void encode_matchesPolynomialDivisionReference() {
+        Random rand = new Random(2024);
+        Polynomial generator = Polynomial.buildGenerator(8, 0);
+        for (int t = 0; t < 200; t++) {
+            int len = rand.nextInt(241);
+            byte[] data = new byte[len];
+            rand.nextBytes(data);
+            byte[] codeword = rs.encode(data);
+
+            byte[] padded = new byte[240];
+            System.arraycopy(data, 0, padded, 0, len);
+            int[] shifted = new int[128]; // data(x) * x^8
+            for (int i = 0; i < 120; i++) {
+                shifted[8 + i] = ((padded[2 * i] & 0xFF) << 8) | (padded[2 * i + 1] & 0xFF);
+            }
+            int[] rem = new Polynomial(shifted).divideAndRemainder(generator)[1];
+            byte[] expected = new byte[256];
+            for (int i = 0; i < rem.length; i++) {
+                expected[2 * i] = (byte) (rem[i] >> 8);
+                expected[2 * i + 1] = (byte) rem[i];
+            }
+            System.arraycopy(padded, 0, expected, 16, 240);
+            assertArrayEquals(expected, codeword, "LFSR parity mismatch at length " + len);
+        }
+    }
+
+    @Test
     void decode_noErrors_returnsOriginalData() {
         byte[] data = new byte[240];
         new Random(42).nextBytes(data);

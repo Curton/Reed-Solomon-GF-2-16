@@ -109,4 +109,17 @@ class GF216Test {
     void divide_zeroDividedByNonZero() {
         assertEquals(0, GF216.divide(0, 5));
     }
+
+    @Test
+    void tables_matchArithmeticReference() {
+        // Independent arithmetic reference; validates the embedded tables (or the fallback).
+        final int order = 65535;
+        int val = 1;
+        for (int i = 0; i < order; i++) {
+            assertEquals(val, GF216.exp(i), "exp[" + i + "]");
+            assertEquals(i, GF216.log(val), "log[" + val + "]");
+            val = ((val << 1) ^ ((val & 0x8000) != 0 ? 0x100B : 0)) & 0xFFFF;
+        }
+        assertEquals(1, GF216.exp(order));
+    }
 }
